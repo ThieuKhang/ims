@@ -365,28 +365,65 @@ public with sharing class JIP_ProjectTaskDetailController {
     }
   }
 
-  public void assignToMe() {
+  // public void assignToMe() {
+  //   if (task == null) {
+  //     return;
+  //   }
+  //   try {
+  //     // Find worker matching current user name
+  //     String userName = UserInfo.getName();
+  //     List<JIP_Worker__c> workers = [
+  //       SELECT Id
+  //       FROM JIP_Worker__c
+  //       WHERE LastName__c != NULL
+  //       ORDER BY LastName__c ASC
+  //       LIMIT 1
+  //     ];
+  //     if (!workers.isEmpty()) {
+  //       task.Assignee__c = workers[0].Id;
+  //       editAssignee = workers[0].Id;
+  //       update task;
+  //       addSuccess('担当者を設定しました。');
+  //       loadTask();
+  //     } else {
+  //       addError('ワーカーが見つかりません。');
+  //     }
+  //   } catch (Exception e) {
+  //     addError('更新エラー: ' + e.getMessage());
+  //   }
+  // }
+
+    public void assignToMe() {
     if (task == null) {
       return;
     }
     try {
       // Find worker matching current user name
-      String userName = UserInfo.getName();
+      String currentUsername = UserInfo.getName();
+      System.debug('MY DEBUG - Current User Name: ' + currentUsername);
       List<JIP_Worker__c> workers = [
-        SELECT Id
-        FROM JIP_Worker__c
-        WHERE LastName__c != NULL
-        ORDER BY LastName__c ASC
+        SELECT Id, LastName__c
+        FROM JIP_Worker__c 
+        WHERE LastName__c = :currentUsername 
         LIMIT 1
       ];
       if (!workers.isEmpty()) {
-        task.Assignee__c = workers[0].Id;
-        editAssignee = workers[0].Id;
-        update task;
-        addSuccess('担当者を設定しました。');
-        loadTask();
+        JIP_Worker__c matchedWorker = workers[0];
+
+        task.Assignee__c = matchedWorker.Id;
+        editAssignee = matchedWorker.Id;
+
+        if (task.Id != null) {
+            // VIEW/EDIT MODE: Task exists, save immediately
+            update task;
+            addSuccess('担当者を自分（' + matchedWorker.LastName__c + '）に設定しました。');
+            loadTask(); 
+        } else {
+            // CREATE MODE: Task is new, just update the screen
+            addSuccess('担当者に自分（' + matchedWorker.LastName__c + '）を選択しました。保存すると確定します。');
+        }
       } else {
-        addError('ワーカーが見つかりません。');
+        addError('現在のユーザー名（' + currentUsername + '）に一致するワーカーが見つかりません。');
       }
     } catch (Exception e) {
       addError('更新エラー: ' + e.getMessage());
@@ -435,7 +472,7 @@ public with sharing class JIP_ProjectTaskDetailController {
       newCommentObj = new JIP_TaskComment__c();
       selectedMembersToNotify = '';
       addSuccess('コメントを登録しました。');
-      sendNotifications(selectedMembersToNotify, newCommentObj.CommentBody__c);
+      // sendNotifications(selectedMembersToNotify, newCommentObj.CommentBody__c);
       loadComments();
     } catch (Exception e) {
       addError('コメントエラー: ' + e.getMessage());

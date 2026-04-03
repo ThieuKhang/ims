@@ -697,14 +697,28 @@
                     <apex:inputField value="{!task.Status__c}" />
                   </div>
                   <div class="edit-field">
-                    <label>担当者</label>
-                    <apex:inputField value="{!task.Assignee__c}" />
-                    <apex:commandButton 
-                      value="自分に割り当てる" 
-                      action="{!assignToMe}" 
-                      reRender="mainForm" 
-                      styleClass="action-btn" 
-                    />
+                      <label>担当者</label>
+                      <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <apex:inputField 
+                          value="{!task.Assignee__c}" 
+                        />
+                        <apex:commandButton 
+                          value="自分に割り当てる" 
+                          action="{!assignToMe}" 
+                          style="
+                            height: 22px;
+                            width: auto;
+                            padding: 4px 10px;
+                            font-size: 0.7rem;
+                            border-radius: 12px;
+                            background: #f5f5f5;
+                            border: 1px solid #ccc;
+                            line-height: 1;
+                            cursor: pointer;
+                            white-space: nowrap;
+                          " 
+                        />
+                      </div>
                   </div>
                   <div class="edit-field">
                     <label>優先度</label>
@@ -867,13 +881,27 @@
                     </div>
                     <div class="edit-field">
                       <label>担当者</label>
-                      <apex:inputField value="{!task.Assignee__c}" />
-                      <apex:commandButton 
-                        value="自分に割り当てる" 
-                        action="{!assignToMe}" 
-                        reRender="mainForm" 
-                        styleClass="action-btn" 
-                      />
+                      <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <apex:inputField 
+                          value="{!task.Assignee__c}" 
+                        />
+                        <apex:commandButton 
+                          value="自分に割り当てる" 
+                          action="{!assignToMe}" 
+                          style="
+                            height: 22px;
+                            width: auto;
+                            padding: 4px 10px;
+                            font-size: 0.7rem;
+                            border-radius: 12px;
+                            background: #f5f5f5;
+                            border: 1px solid #ccc;
+                            line-height: 1;
+                            cursor: pointer;
+                            white-space: nowrap;
+                          " 
+                        />
+                      </div>
                     </div>
                     <div class="edit-field">
                       <label>優先度</label>
@@ -1013,7 +1041,7 @@
                           size="1"
                           multiselect="false"
                           style="
-                            width: 100%;
+                            width: 90%;
                             padding: 0.3rem;
                             border: 1px solid #e0e0e0;
                             border-radius: 4px;
@@ -1022,6 +1050,23 @@
                           <apex:selectOptions value="{!assigneeOptions}" />
                         </apex:selectList>
                       </span>
+                      <apex:commandButton 
+                          value="自分に割り当てる" 
+                          action="{!assignToMe}" 
+                          reRender="mainForm" 
+                          style="
+                            height: 22px;
+                            width: auto;
+                            padding: 4px 10px;
+                            font-size: 0.7rem;
+                            border-radius: 12px;
+                            background: #f5f5f5;
+                            border: 1px solid #ccc;
+                            line-height: 1;
+                            cursor: pointer;
+                            white-space: nowrap;
+                          " 
+                      />
                     </div>
                   </div>
                   <div class="meta-row">
