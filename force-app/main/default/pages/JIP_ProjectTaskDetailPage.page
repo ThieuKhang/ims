@@ -699,6 +699,12 @@
                   <div class="edit-field">
                     <label>担当者</label>
                     <apex:inputField value="{!task.Assignee__c}" />
+                    <apex:commandButton 
+                      value="自分に割り当てる" 
+                      action="{!assignToMe}" 
+                      reRender="mainForm" 
+                      styleClass="action-btn" 
+                    />
                   </div>
                   <div class="edit-field">
                     <label>優先度</label>
@@ -862,6 +868,12 @@
                     <div class="edit-field">
                       <label>担当者</label>
                       <apex:inputField value="{!task.Assignee__c}" />
+                      <apex:commandButton 
+                        value="自分に割り当てる" 
+                        action="{!assignToMe}" 
+                        reRender="mainForm" 
+                        styleClass="action-btn" 
+                      />
                     </div>
                     <div class="edit-field">
                       <label>優先度</label>
@@ -1137,7 +1149,7 @@
                           </div>
                           <!-- Edit button for comment owner -->
                           <apex:commandLink value="編集"
-                            action="{!　startEditComment　}"
+                            action="{!startEditComment}"
                             reRender="mainForm"
                             styleClass="comment-edit-link"
                             rendered="{!c.CommentBy__c == currentUserName && editingCommentId != c.Id}"

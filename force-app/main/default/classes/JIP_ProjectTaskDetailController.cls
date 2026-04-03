@@ -435,11 +435,49 @@ public with sharing class JIP_ProjectTaskDetailController {
       newCommentObj = new JIP_TaskComment__c();
       selectedMembersToNotify = '';
       addSuccess('コメントを登録しました。');
+      sendNotifications(selectedMembersToNotify, newCommentObj.CommentBody__c);
       loadComments();
     } catch (Exception e) {
       addError('コメントエラー: ' + e.getMessage());
     }
     return;
+  }
+
+  private void sendNotifications(String names, String commentBody) {
+    System.debug('INPUT names: ' + names);
+
+    // Hardcode for testing
+    List<String> nameList = new List<String>{'Alpha'};
+
+    System.debug('Searching for users with names: ' + nameList);
+
+    List<User> users = [
+        SELECT Id, Email, Name
+        FROM User
+        WHERE Name IN :nameList AND Email != null
+    ];
+
+    System.debug('Users found: ' + users);
+
+    List<Messaging.SingleEmailMessage> emails = new List<Messaging.SingleEmailMessage>();
+
+    for (User u : users) {
+        System.debug('Sending to: ' + u.Email);
+
+        Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
+        mail.setToAddresses(new List<String>{u.Email});
+        mail.setSubject('Test Email');
+        mail.setPlainTextBody('Test body');
+        emails.add(mail);
+    }
+
+    System.debug('Email count: ' + emails.size());
+
+    if (!emails.isEmpty()) {
+        Messaging.sendEmail(emails);
+    } else {
+        System.debug('No emails to send');
+    }
   }
 
   public void startEditComment() {

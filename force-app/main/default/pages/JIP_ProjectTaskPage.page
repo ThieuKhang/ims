@@ -895,7 +895,7 @@
                     data-col="col-registered"
                     onchange="toggleColumn('col-registered', this.checked)"
                   />
-                  {!T['registered_by']}
+                  {! T ['registered_by']}
                 </label>
                 <label class="column-dropdown-item">
                   <input
