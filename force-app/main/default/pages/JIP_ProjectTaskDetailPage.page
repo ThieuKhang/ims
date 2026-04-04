@@ -1472,7 +1472,7 @@
 
     /**
      * Serializes the selected IDs into a comma-separated string for the Apex Controller.
-     * This binds the JavaScript state to the <apex:inputhidden> component.
+     * This binds the JavaScript state to the apex:inputhidden component.
      */
     function prepareSelectedMembers() {
 
