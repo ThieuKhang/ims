@@ -1280,7 +1280,9 @@
                         </div>
                       </div>
                       <div class="selected-members" id="selectedMembers"></div>
-                      <apex:inputhidden value="{!selectedMembersToNotify}" id="hiddenMembers"></apex:inputhidden>
+                      <apex:inputHidden value="{!selectedMembersToNotify}"
+                        id="hiddenMembers"
+                      />
                     </div>
                     <div class="comment-form-footer">
                       <apex:commandButton value="登録"
@@ -1484,5 +1486,7 @@
       return true;
 
     }
+    
   </script>
+
 </apex:page>
