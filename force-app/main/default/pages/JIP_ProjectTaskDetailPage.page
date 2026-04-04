@@ -1486,6 +1486,27 @@
       return true;
 
     }
+
+    function filterDropdown() {
+      var input = document.getElementById("notifyInput");
+      var dropdown = document.getElementById("notifyDropdown");
+      var filter = input.value.toLowerCase();
+      var items = dropdown.querySelectorAll(".notify-dropdown-item");
+
+      items.forEach(function (item) {
+        var name = item.getAttribute("data-name").toLowerCase();
+        var id = item.getAttribute("data-id");
+        var isSelected = selectedMembers.some(function (m) {
+          return m.id === id;
+        });
+
+        if (name.indexOf(filter) > -1 && !isSelected) {
+          item.style.display = "flex";
+        } else {
+          item.style.display = "none";
+        }
+      });
+    }
     
   </script>
 
