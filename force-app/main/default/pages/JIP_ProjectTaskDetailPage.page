@@ -1318,7 +1318,7 @@
 
     // 1. Mention '@' mechanism
     function initNotificationEngine() {
-      const commentArea = document.querySelector('comment-textarea');
+      const commentArea = document.querySelector('.comment-textarea');
       const notifyInput = document.getElementById("notifyInput");
       const dropdown = document.getElementById("notifyDropdown");
 
@@ -1363,7 +1363,7 @@
       // Hide on outside click
       document.addEventListener("click", (e) => {
 
-        if (!e.target.closest(".notify-input-wrap") && !e.target.closest("comment-textarea")) {
+        if (!e.target.closest(".notify-input-wrap") && !e.target.closest(".comment-textarea")) {
             dropdown.classList.remove("show");
         }
 
@@ -1377,7 +1377,7 @@
     function selectMember(el) {
       const id = el.getAttribute("data-id");
       const name = el.getAttribute("data-name");
-      const commentArea = document.querySelector('comment-textarea');
+      const commentArea = document.querySelector('.comment-textarea');
 
       // Add to hidden tracking array if not exists
       if (!selectedMembers.some(m => m.id === id)) {

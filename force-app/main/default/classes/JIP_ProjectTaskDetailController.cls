@@ -502,7 +502,14 @@ public with sharing class JIP_ProjectTaskDetailController {
 
       bellNotif.setNotificationTypeId(notifType.Id);
       bellNotif.setTargetId(targetRecordId); // Enables deep-linking when clicked
-      bellNotif.send(userIds);
+
+
+      // Convert Set<Id> to Set<String> to satisfy the method signature
+      Set<String> recipientIds = new Set<String>();
+      for (Id uId : userIds) {
+          recipientIds.add(String.valueOf(uId));
+      }
+      bellNotif.send(recipientIds);
 
     } catch (Exception e) {
       System.debug('Bell Notification Error: ' + e.getMessage());
