@@ -365,35 +365,7 @@ public with sharing class JIP_ProjectTaskDetailController {
     }
   }
 
-  // public void assignToMe() {
-  //   if (task == null) {
-  //     return;
-  //   }
-  //   try {
-  //     // Find worker matching current user name
-  //     String userName = UserInfo.getName();
-  //     List<JIP_Worker__c> workers = [
-  //       SELECT Id
-  //       FROM JIP_Worker__c
-  //       WHERE LastName__c != NULL
-  //       ORDER BY LastName__c ASC
-  //       LIMIT 1
-  //     ];
-  //     if (!workers.isEmpty()) {
-  //       task.Assignee__c = workers[0].Id;
-  //       editAssignee = workers[0].Id;
-  //       update task;
-  //       addSuccess('担当者を設定しました。');
-  //       loadTask();
-  //     } else {
-  //       addError('ワーカーが見つかりません。');
-  //     }
-  //   } catch (Exception e) {
-  //     addError('更新エラー: ' + e.getMessage());
-  //   }
-  // }
-
-    public void assignToMe() {
+  public void assignToMe() {
     if (task == null) {
       return;
     }
