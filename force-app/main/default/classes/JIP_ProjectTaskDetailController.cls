@@ -399,14 +399,15 @@ public with sharing class JIP_ProjectTaskDetailController {
     }
     try {
       // Find worker matching current user name
-      String currentUsername = UserInfo.getName();
-      System.debug('MY DEBUG - Current User Name: ' + currentUsername);
+      String currentUserId = UserInfo.getUserId();
+
       List<JIP_Worker__c> workers = [
         SELECT Id, LastName__c
         FROM JIP_Worker__c 
-        WHERE LastName__c = :currentUsername 
+        WHERE User__c = :currentUserId 
         LIMIT 1
       ];
+
       if (!workers.isEmpty()) {
         JIP_Worker__c matchedWorker = workers[0];
 
@@ -423,7 +424,7 @@ public with sharing class JIP_ProjectTaskDetailController {
             addSuccess('担当者に自分（' + matchedWorker.LastName__c + '）を選択しました。保存すると確定します。');
         }
       } else {
-        addError('現在のユーザー名（' + currentUsername + '）に一致するワーカーが見つかりません。');
+        addError('現在のユーザー名（' + UserInfo.getName() + '）に一致するワーカーが見つかりません。');
       }
     } catch (Exception e) {
       addError('更新エラー: ' + e.getMessage());
