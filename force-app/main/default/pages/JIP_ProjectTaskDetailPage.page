@@ -1206,26 +1206,23 @@
                           </apex:commandLink>
                         </div>
                         <!-- View mode -->
-                        <apex:outputPanel rendered="{!editingCommentId != c.Id}"
-                        >
+                        <apex:outputPanel rendered="{!editingCommentId != c.Id}">                       
                           <div class="comment-item-body">
                             {!c.CommentBody__c}
                           </div>
                           <!-- Notified members -->
-                          <apex:outputPanel rendered="{!c.NotifiedMembers__c != null && c.NotifiedMembers__c != ''}"
-                          >
+                          <apex:outputPanel rendered="{!c.NotifiedMembers__c != null && c.NotifiedMembers__c != ''}">                         
                             <div class="comment-notified">
                               <span class="notified-icon">📢</span>
                               <span class="notified-label"></span>
-                              <span class="notified-names"
-                                >{!c.NotifiedMembers__c}</span
-                              >
+                              <span class="notified-names">
+                                {!c.NotifiedMembers__c}
+                              </span>                             
                             </div>
                           </apex:outputPanel>
                         </apex:outputPanel>
                         <!-- Edit mode -->
-                        <apex:outputPanel rendered="{!editingCommentId == c.Id}"
-                        >
+                        <apex:outputPanel rendered="{!editingCommentId == c.Id}">                     
                           <div class="comment-edit-form">
                             <apex:inputTextarea value="{!editCommentBody}"
                               styleClass="comment-edit-textarea"
@@ -1255,9 +1252,9 @@
                       html-placeholder="コメント"
                     />
                     <div class="comment-notify-section">
-                      <span class="comment-hint"
-                        >コメントをお知らせしたいユーザー:</span
-                      >
+                      <span class="comment-hint">
+                        コメントをお知らせしたいユーザー:
+                      </span>
                       <div class="notify-input-wrap">
                         <input
                           type="text"
@@ -1274,18 +1271,16 @@
                               data-name="{!m.label}"
                               onclick="selectMember(this)"
                             >
-                              <span class="avatar avatar-green"
-                                >{!LEFT(m.label, 1)}</span
-                              >
+                              <span class="avatar avatar-green">
+                                {!LEFT(m.label, 1)}
+                              </span>
                               <span>{!m.label}</span>
                             </div>
                           </apex:repeat>
                         </div>
                       </div>
                       <div class="selected-members" id="selectedMembers"></div>
-                      <apex:inputHidden value="{!selectedMembersToNotify}"
-                        id="hiddenMembers"
-                      />
+                      <apex:inputhidden value="{!selectedMembersToNotify}" id="hiddenMembers"></apex:inputhidden>
                     </div>
                     <div class="comment-form-footer">
                       <apex:commandButton value="登録"
@@ -1318,108 +1313,176 @@
   </apex:form>
 
   <script>
-    var selectedMembers = [];
 
-    document.addEventListener("DOMContentLoaded", function () {
-      var input = document.getElementById("notifyInput");
-      var dropdown = document.getElementById("notifyDropdown");
+    // 1. Mention '@' mechanism
+    function initNotificationEngine() {
+      const commentArea = document.querySelector('comment-textarea');
+      const notifyInput = document.getElementById("notifyInput");
+      const dropdown = document.getElementById("notifyDropdown");
 
-      if (input && dropdown) {
-        // Show dropdown on focus
-        input.addEventListener("focus", function () {
+      if (!commentArea || !dropdown) return;
+
+      // --- @ Mention Logic ---
+      commentArea.addEventListener('keyup', (e) => {
+        const text = e.target.value;
+        const cursorPos = e.target.selectionStart;
+        const textBefore = text.substring(0, cursorPos);
+        const lastAt = textBefore.lastIndexOf('@');
+
+        // Trigger dropdown if '@' is typed and followed by chars
+        if (lastAt !== -1 && !textBefore.substring(lastAt).includes(' ')) {
           dropdown.classList.add("show");
-          filterDropdown();
-        });
 
-        // Filter dropdown on input
-        input.addEventListener("input", function () {
-          filterDropdown();
-        });
-
-        // Hide dropdown when clicking outside
-        document.addEventListener("click", function (e) {
-          if (!e.target.closest(".notify-input-wrap")) {
-            dropdown.classList.remove("show");
+          // Sync the lookup input with the mention text for filtering
+          if (notifyInput) {
+            notifyInput.value = textBefore.substring(lastAt + 1);           
           }
-        });
-      }
-    });
 
-    function filterDropdown() {
-      var input = document.getElementById("notifyInput");
-      var dropdown = document.getElementById("notifyDropdown");
-      var filter = input.value.toLowerCase();
-      var items = dropdown.querySelectorAll(".notify-dropdown-item");
+          filterDropdown();
 
-      items.forEach(function (item) {
-        var name = item.getAttribute("data-name").toLowerCase();
-        var id = item.getAttribute("data-id");
-        var isSelected = selectedMembers.some(function (m) {
-          return m.id === id;
-        });
-
-        if (name.indexOf(filter) > -1 && !isSelected) {
-          item.style.display = "flex";
         } else {
-          item.style.display = "none";
+          dropdown.classList.remove("show");
         }
       });
-    }
 
-    function selectMember(el) {
-      var id = el.getAttribute("data-id");
-      var name = el.getAttribute("data-name");
+      // --- Lookup Input Logic ---
+      if (notifyInput) {
+        notifyInput.addEventListener("focus", () => {
+          
+          dropdown.classList.add("show");
+          filterDropdown();
 
-      // Check if already selected
-      if (
-        selectedMembers.some(function (m) {
-          return m.id === id;
-        })
-      ) {
-        return;
+        });
+
+        notifyInput.addEventListener("input", filterDropdown);
+
       }
 
-      selectedMembers.push({ id: id, name: name });
-      renderSelectedMembers();
+      // Hide on outside click
+      document.addEventListener("click", (e) => {
 
-      // Clear input and hide dropdown
-      var input = document.getElementById("notifyInput");
-      input.value = "";
-      document.getElementById("notifyDropdown").classList.remove("show");
-    }
+        if (!e.target.closest(".notify-input-wrap") && !e.target.closest("comment-textarea")) {
+            dropdown.classList.remove("show");
+        }
 
-    function removeMember(id) {
-      selectedMembers = selectedMembers.filter(function (m) {
-        return m.id !== id;
       });
-      renderSelectedMembers();
     }
 
+    // 2. Run on Load
+    document.addEventListener("DOMContentLoaded", initNotificationEngine);
+
+    // 3. Selection logic to handle text insertion
+    function selectMember(el) {
+      const id = el.getAttribute("data-id");
+      const name = el.getAttribute("data-name");
+      const commentArea = document.querySelector('comment-textarea');
+
+      // Add to hidden tracking array if not exists
+      if (!selectedMembers.some(m => m.id === id)) {
+        selectedMembers.push({ id: id, name: name });
+        renderSelectedMembers();
+      }
+
+      // Insert @name into the comment area if an '@' was being typed
+      if (commentArea) {
+        const cursorPos = commentArea.selectionStart;
+        const textBefore = commentArea.value.substring(0, cursorPos);
+        const textAfter = commentArea.value.substring(cursorPos);
+        const lastAt = textBefore.lastIndexOf('@');
+
+        if (lastAt !== -1) {
+            commentArea.value = textBefore.substring(0, lastAt) + '@' + name + ' ' + textAfter;
+        }
+      }
+
+      // Reset UI
+      if(document.getElementById("notifyInput")) {
+
+        document.getElementById("notifyInput").value = "";
+
+      }
+
+      document.getElementById("notifyDropdown").classList.remove("show");
+      prepareSelectedMembers(); // Update hidden field immediately
+
+    }
+
+    /**
+     * Updates the UI by creating tags for all currently selected members.
+     * This should be called whenever the selectedMembers array is modified.
+     */
     function renderSelectedMembers() {
-      var container = document.getElementById("selectedMembers");
+
+      const container = document.getElementById("selectedMembers");
+      if (!container) return;
+
+      // Clear existing tags to prevent duplicates
       container.innerHTML = "";
 
-      selectedMembers.forEach(function (m) {
-        var tag = document.createElement("span");
+      selectedMembers.forEach(member => {
+
+        const tag = document.createElement("span");
         tag.className = "selected-member-tag";
-        tag.innerHTML =
-          m.name +
-          ' <span class="remove-btn" onclick="removeMember(\'' +
-          m.id +
-          "')\">&times;</span>";
+
+        // Using textContent for the name to prevent XSS, 
+        // while the button is added as a child element.
+        tag.textContent = member.name + " ";
+
+        const removeBtn = document.createElement("span");
+        removeBtn.className = "remove-btn";
+        removeBtn.innerHTML = "&times;";
+        removeBtn.style.cursor = "pointer";
+        removeBtn.style.marginLeft = "5px";
+
+        // Attach the removal logic directly to the element
+        removeBtn.onclick = () => {
+            removeMember(member.id);
+        };
+
+        tag.appendChild(removeBtn);
         container.appendChild(tag);
+
       });
+
+      // Ensure the Salesforce hidden field is updated after every render
+      prepareSelectedMembers();
+
     }
 
+    /**
+     * Removes a member from the tracking array and triggers a UI refresh.
+     * @param {String} userId - The Salesforce ID of the user to remove.
+     */
+    function removeMember(userId) {
+
+      // Filter out the specific ID
+      selectedMembers = selectedMembers.filter(member => member.id !== userId);
+
+      // Refresh the UI tags
+      renderSelectedMembers();
+
+      // Refresh the dropdown to make the user selectable again if the list was filtered
+      if (typeof filterDropdown === 'function') {
+          filterDropdown();
+      }
+
+    }
+
+    /**
+     * Serializes the selected IDs into a comma-separated string for the Apex Controller.
+     * This binds the JavaScript state to the <apex:inputhidden> component.
+     */
     function prepareSelectedMembers() {
-      var hiddenInput = document.querySelector('[id$="hiddenMembers"]');
+
+      // Using a suffix-match selector to find the component despite Visualforce's ID mangling
+      const hiddenInput = document.querySelector('[id$="hiddenMembers"]');
+
       if (hiddenInput) {
-        var ids = selectedMembers.map(function (m) {
-          return m.id;
-        });
+        const ids = selectedMembers.map(member => member.id);
         hiddenInput.value = ids.join(",");
       }
       return true;
+
     }
   </script>
 </apex:page>

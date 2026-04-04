@@ -41,5 +41,6 @@
   ],
   "eslint.options": {
     "overrideConfigFile": "c:\\Users\\lowkey\\Documents\\GitHub\\jip-matrix\\sf\\.eslintrc.json"
-  }
+  },
+  "xml.preferences.showSchemaDocumentationType": "none"
 }
