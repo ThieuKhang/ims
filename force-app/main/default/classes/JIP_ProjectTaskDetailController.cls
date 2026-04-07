@@ -608,6 +608,7 @@ public with sharing class JIP_ProjectTaskDetailController {
       Id projectId = task.Project__c;
       delete task;
       PageReference pr = Page.JIP_ProjectTaskPage;
+      pr.getParameters().put('id', task.Id);
       pr.setRedirect(true);
       return pr;
     } catch (Exception e) {
