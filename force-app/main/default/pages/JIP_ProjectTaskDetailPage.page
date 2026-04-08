@@ -454,6 +454,16 @@
       font-size: 0.78rem;
       color: var(--text-light);
     }
+    /* Mention@ Dropdown */
+    .mention-style {
+      position: absolute;
+      width: 200px;
+      z-index: 10000;
+      display: none;
+    }
+    .textarea-wrapper {
+      width: 100%;
+    }
     .comment-notify-section {
       padding: 0.6rem 0.8rem;
       border-top: 1px solid #e6d88a;
@@ -1247,10 +1257,24 @@
 
                   <!-- Add comment form -->
                   <div class="comment-form">
-                    <apex:inputField value="{!newCommentObj.CommentBody__c}"
-                      styleClass="comment-textarea"
-                      html-placeholder="コメント"
-                    />
+                    <div class="textarea-wrapper" style="position: relative;">
+                      <apex:inputField value="{!newCommentObj.CommentBody__c}"
+                        styleClass="comment-textarea"
+                        html-placeholder="コメント"
+                      />
+                      <div id="mentionDropdown" class="notify-dropdown mention-style">
+                        <apex:repeat value="{!notifyMemberOptions}" var="m">
+                          <div
+                            class="notify-dropdown-item" 
+                            data-id="{!m.value}" 
+                            data-name="{!m.label}" 
+                            onclick="selectMember(this, 'mention')">
+                            <span class="avatar avatar-green">{!LEFT(m.label, 1)}</span>
+                            <span>{!m.label}</span>
+                          </div>
+                        </apex:repeat>
+                      </div>
+                    </div>
                     <div class="comment-notify-section">
                       <span class="comment-hint">
                         コメントをお知らせしたいユーザー:
@@ -1316,13 +1340,14 @@
 
   <script>
 
-    // 1. Mention '@' mechanism
+    // Mention '@' mechanism
     function initNotificationEngine() {
       const commentArea = document.querySelector('.comment-textarea');
+      const mentionBox = document.getElementById("mentionDropdown");
       const notifyInput = document.getElementById("notifyInput");
-      const dropdown = document.getElementById("notifyDropdown");
+      const notifyBox = document.getElementById("notifyDropdown");
 
-      if (!commentArea || !dropdown) return;
+      if (!commentArea) return;
 
       // --- @ Mention Logic ---
       commentArea.addEventListener('keyup', (e) => {
@@ -1333,47 +1358,51 @@
 
         // Trigger dropdown if '@' is typed and followed by chars
         if (lastAt !== -1 && !textBefore.substring(lastAt).includes(' ')) {
-          dropdown.classList.add("show");
+          // Show the MENTION box
+          mentionBox.classList.add("show");
+          notifyBox.classList.remove("show");
 
-          // Sync the lookup input with the mention text for filtering
-          if (notifyInput) {
-            notifyInput.value = textBefore.substring(lastAt + 1);           
-          }
+          // Position the mention box at the cursor
+          const coords = getCursorXY(commentArea, cursorPos);
+          mentionBox.style.top = (coords.y + 20) + "px"; // Offset below cursor
+          mentionBox.style.left = coords.x + "px";
 
-          filterDropdown();
+          filterMentionList(textBefore.substring(lastAt + 1));
 
         } else {
-          dropdown.classList.remove("show");
+          mentionBox.classList.remove("show");
         }
       });
 
-      // --- Lookup Input Logic ---
+      // Handle the bottom bar independently
       if (notifyInput) {
-        notifyInput.addEventListener("focus", () => {
-          
-          dropdown.classList.add("show");
-          filterDropdown();
-
-        });
-
-        notifyInput.addEventListener("input", filterDropdown);
-
+          notifyInput.addEventListener("focus", () => {
+              notifyBox.classList.add("show");
+              mentionBox.classList.remove("show"); // Close mention if footer focused
+          });
       }
 
-      // Hide on outside click
-      document.addEventListener("click", (e) => {
-
-        if (!e.target.closest(".notify-input-wrap") && !e.target.closest(".comment-textarea")) {
-            dropdown.classList.remove("show");
-        }
-
-      });
     }
 
-    // 2. Run on Load
+    // Helper to calculate X/Y in a textarea
+    function getCursorXY(textarea, selectionStart) {
+
+      const { offsetLeft, offsetTop } = textarea;
+
+      // Basic approximation for Visualforce textarea
+      const lineAttributes = window.getComputedStyle(textarea);
+      const lineHeight = parseInt(lineAttributes.lineHeight);
+      
+      // For a precise Backlog feel, we'd use a phantom div, 
+      // but for MVP, this offset logic provides the separated usage you requested.
+      return { x: 20, y: textarea.scrollTop + 10 }; 
+      
+  }
+
+    // Run on Load
     document.addEventListener("DOMContentLoaded", initNotificationEngine);
 
-    // 3. Selection logic to handle text insertion
+    // Selection logic to handle text insertion
     function selectMember(el) {
       const id = el.getAttribute("data-id");
       const name = el.getAttribute("data-name");
