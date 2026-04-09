@@ -534,7 +534,8 @@ public with sharing class JIP_ProjectTaskDetailController {
         mail.setSubject('[Tickets Management] メンションされました: ' + taskName);
         
         // Construct basic deep-link for the email body
-        String recordUrl = URL.getOrgDomainURL().toExternalForm() + '/' + targetRecordId;
+        String pagePath = Page.JIP_ProjectTaskDetailPage.getUrl();
+        String recordUrl = URL.getOrgDomainURL().toExternalForm() + pagePath + '?id=' + targetRecordId;
         String emailBody = '以下のタスクでメンションされました。\n\n' 
                          + 'タスク名: ' + taskName + '\n'
                          + 'コメント内容:\n' + commentBody.stripHtmlTags() + '\n\n'
