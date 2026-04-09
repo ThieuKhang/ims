@@ -463,7 +463,7 @@ public with sharing class JIP_ProjectTaskDetailController {
 
       // 3. Dispatch Notifications via the Engine
       if (!targetUserIds.isEmpty()) {
-        sendNotifications(targetUserIds, task.Id, task.Name, newCommentObj.CommentBody__c);
+        sendNotifications(targetUserIds, task.Id, task.Subject__c, newCommentObj.CommentBody__c);
       }
 
       // 4. Reset State
