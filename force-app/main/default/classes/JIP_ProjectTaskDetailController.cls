@@ -415,15 +415,17 @@ public with sharing class JIP_ProjectTaskDetailController {
 
       // 1. Build notified members display string and collect standard User IDs
       String notifiedNames = '';
+      String notifiedMemberIds;
       Set<Id> targetUserIds = new Set<Id>();
 
       if (String.isNotBlank(selectedMembersToNotify)) {
 
+        notifiedMemberIds = selectedMembersToNotify;
         List<String> memberIds = selectedMembersToNotify.split(',');
 
         // ADD User__c to the query to link Workers to actual Salesforce Users
         List<JIP_Worker__c> workers = [
-          SELECT Id, Name, LastName__c, FirstName__c, User__c
+          SELECT Id, Name, FirstName__c, LastName__c, User__c
           FROM JIP_Worker__c
           WHERE Id IN :memberIds
         ];
@@ -457,7 +459,8 @@ public with sharing class JIP_ProjectTaskDetailController {
         ProjectTask__c = taskId,
         CommentBody__c = newCommentObj.CommentBody__c,
         CommentBy__c = UserInfo.getName(),
-        NotifiedMembers__c = notifiedNames
+        NotifiedMembers__c = notifiedNames,
+        NotifiedMemberIds__c = notifiedMemberIds
       );
       insert c;
 
@@ -570,29 +573,81 @@ public with sharing class JIP_ProjectTaskDetailController {
 
   public void saveEditComment() {
     if (editingCommentId == null || String.isBlank(editCommentBody)) {
-      editingCommentId = null;
-      editCommentBody = '';
-      return;
-    }
-    try {
-      JIP_TaskComment__c c = [
-        SELECT Id, CommentBody__c, CommentBy__c
-        FROM JIP_TaskComment__c
-        WHERE Id = :editingCommentId
-        LIMIT 1
-      ];
-      if (c.CommentBy__c != UserInfo.getName()) {
-        addError('他のユーザーのコメントは編集できません。');
+        editingCommentId = null;
+        editCommentBody = '';
         return;
-      }
-      c.CommentBody__c = editCommentBody;
-      update c;
-      editingCommentId = null;
-      editCommentBody = '';
-      addSuccess('コメントを更新しました。');
-      loadComments();
+    }
+
+    try {
+        // Fetch current record
+        JIP_TaskComment__c c = [
+            SELECT Id, CommentBody__c, CommentBy__c, NotifiedMemberIds__c, NotifiedMembers__c 
+            FROM JIP_TaskComment__c 
+            WHERE Id = :editingCommentId 
+            LIMIT 1
+        ];
+
+        if (c.CommentBy__c != UserInfo.getName()) {
+            addError('他のユーザーのコメントは編集できません。');
+            return;
+        }
+
+        // Initialize Sets
+        Set<String> oldIds = new Set<String>();
+        if (String.isNotBlank(c.NotifiedMemberIds__c)) {
+            oldIds = new Set<String>(c.NotifiedMemberIds__c.split(','));
+        }
+
+        Set<String> newIds = new Set<String>();
+        Set<Id> targetUserIds = new Set<Id>();
+        List<String> allMemberNames = new List<String>();
+
+        if (String.isNotBlank(selectedMembersToNotify)) {
+            newIds = new Set<String>(selectedMembersToNotify.split(','));
+
+            // Query ALL workers in the new selection to sync Names and find Newcomers
+            List<JIP_Worker__c> currentWorkers = [
+                SELECT Id, Name, FirstName__c, LastName__c, User__c 
+                FROM JIP_Worker__c 
+                WHERE Id IN :newIds
+            ];
+
+            for (JIP_Worker__c w : currentWorkers) {
+                // Generate Formatted Name for UI
+                String n = '';
+                if (w.LastName__c != null) n += w.LastName__c;
+                if (w.FirstName__c != null) n += ' ' + w.FirstName__c;
+                if (String.isBlank(n)) n = w.Name;
+                allMemberNames.add(n);
+
+                // DIFF LOGIC: Only add to notification list if they weren't notified previously
+                if (!oldIds.contains(w.Id) && w.User__c != null) {
+                    targetUserIds.add(w.User__c);
+                }
+            }
+        }
+
+        // Update Record Fields
+        c.CommentBody__c = editCommentBody;
+        c.NotifiedMemberIds__c = selectedMembersToNotify; // Sync raw IDs
+        c.NotifiedMembers__c = String.join(allMemberNames, ', '); // Sync Display Names
+
+        update c;
+
+        // Dispatch Notifications to new people only
+        if (!targetUserIds.isEmpty()) {
+            sendNotifications(targetUserIds, task.Id, task.Subject__c, '[編集] ' + c.CommentBody__c);
+        }
+
+        // Cleanup and UI Refresh
+        editingCommentId = null;
+        editCommentBody = '';
+        selectedMembersToNotify = ''; 
+        addSuccess('コメントを更新しました。');
+        loadComments();
+
     } catch (Exception e) {
-      addError('コメント更新エラー: ' + e.getMessage());
+        addError('コメント更新エラー: ' + e.getMessage());
     }
   }
 

@@ -1166,7 +1166,7 @@
                     style="justify-content: flex-end; padding: 0.6rem 1rem"
                   >
                     <apex:commandButton value="保存"
-                      action="{! saveQuickEdit }"
+                      action="{!saveQuickEdit}"
                       reRender="mainForm"
                       styleClass="action-btn action-btn-primary"
                     />
@@ -1208,6 +1208,7 @@
                             reRender="mainForm"
                             styleClass="comment-edit-link"
                             rendered="{!c.CommentBy__c == currentUserName && editingCommentId != c.Id}"
+                            oncomplete="resetNotificationState(); initNotificationEngine();"
                           >
                             <apex:param name="commentId"
                               value="{!c.Id}"
@@ -1234,19 +1235,37 @@
                         <!-- Edit mode -->
                         <apex:outputPanel rendered="{!editingCommentId == c.Id}">                     
                           <div class="comment-edit-form">
-                            <apex:inputTextarea value="{!editCommentBody}"
-                              styleClass="comment-edit-textarea"
-                            />
+                            <div class="textarea-wrapper" style="position: relative;">
+                              <apex:inputTextarea value="{!editCommentBody}"
+                                styleClass="comment-textarea comment-edit-textarea"
+                              />
+
+                              <div class="notify-dropdown mention-style">
+                                <apex:repeat value="{!notifyMemberOptions}" var="m">
+                                  <div
+                                    class="notify-dropdown-item"
+                                    data-id="{!m.value}"
+                                    data-name="{!m.label}"
+                                    onclick="selectMember(this, 'mention')"
+                                    >
+                                    <span class="avatar avatar-green">{!LEFT(m.label,1)}</span>
+                                    <span>{!m.label}</span>
+                                  </div>
+                                </apex:repeat>
+                              </div>
+                            </div>
                             <div class="comment-edit-actions">
                               <apex:commandButton value="保存"
                                 action="{!saveEditComment}"
                                 reRender="mainForm"
                                 styleClass="action-btn action-btn-primary action-btn-sm"
+                                onclick="resetNotificationState(); prepareSelectedMembers();"
                               />
                               <apex:commandButton value="キャンセル"
                                 action="{!cancelEditComment}"
                                 reRender="mainForm"
                                 styleClass="action-btn action-btn-sm"
+                                oncomplete="resetNotificationState()"
                               />
                             </div>
                           </div>
@@ -1344,44 +1363,85 @@
 
     // Mention '@' mechanism
     function initNotificationEngine() {
-      const commentArea = document.querySelector('.comment-textarea');
-      const mentionBox = document.getElementById("mentionDropdown");
-      const notifyInput = document.getElementById("notifyInput");
-      const notifyBox = document.getElementById("notifyDropdown");
 
-      if (!commentArea) return;
+      const commentArea = document.querySelectorAll('.comment-textarea');
 
-      // --- @ Mention Logic ---
-      commentArea.addEventListener('keyup', (e) => {
-        const text = e.target.value;
-        const cursorPos = e.target.selectionStart;
-        const textBefore = text.substring(0, cursorPos);
-        const lastAt = textBefore.lastIndexOf('@');
-
-        // Trigger dropdown if '@' is typed and followed by chars
-        if (lastAt !== -1 && !textBefore.substring(lastAt).includes(' ')) {
-          // Show the MENTION box
-          mentionBox.classList.add("show");
-          notifyBox.classList.remove("show");
-
-          // Position the mention box at the cursor
-          const coords = getCursorXY(commentArea, cursorPos);
-          mentionBox.style.top = (coords.y + 20) + "px"; // Offset below cursor
-          mentionBox.style.left = coords.x + "px";
-
-          filterMentionList(textBefore.substring(lastAt + 1));
-
-        } else {
-          mentionBox.classList.remove("show");
-        }
+      commentArea.forEach(area => {
+        // Prevent attaching multiple listeners if re-rendered
+        area.removeEventListener('keyup', handleMentionKeyup);
+        area.addEventListener('keyup', handleMentionKeyup);
       });
 
       // Handle the bottom bar independently
+      const notifyInput = document.getElementById("notifyInput");
+      const notifyBox = document.getElementById("notifyDropdown");
       if (notifyInput) {
           notifyInput.addEventListener("focus", () => {
               notifyBox.classList.add("show");
-              mentionBox.classList.remove("show"); // Close mention if footer focused
+              document.querySelectorAll('.notify-dropdown.mention-style.show').forEach(box => {
+                box.classList.remove("show");
+              }); // Close mention if footer focused
           });
+      }
+
+    }
+
+    // Detect where "@" is triggered
+    function handleMentionKeyup(e) {
+      const currentTextArea = e.target; 
+      const wrapper = currentTextArea.closest('.textarea-wrapper'); 
+      const localMentionBox = wrapper.querySelector('.notify-dropdown'); 
+
+      if (!localMentionBox) return;
+
+      const text = currentTextArea.value;
+      const cursorPos = currentTextArea.selectionStart;
+      const textBefore = text.substring(0, cursorPos);
+      const lastAt = textBefore.lastIndexOf('@');
+
+      // Trigger dropdown if '@' is typed and followed by chars
+      if (lastAt !== -1 && !textBefore.substring(lastAt).includes(' ')) {
+          
+          localMentionBox.classList.add("show");
+
+          // Position the mention box at the cursor relative to this textarea
+          const coords = getCursorXY(currentTextArea, cursorPos);
+          localMentionBox.style.top = (coords.y + 20) + "px"; 
+          localMentionBox.style.left = coords.x + "px";
+
+          filterMentionList(textBefore.substring(lastAt + 1), localMentionBox); 
+
+      } else {
+          localMentionBox.classList.remove("show");
+      }
+    }
+
+    // Helper to filter mention list
+    function filterMentionList(searchTerm, dropdownElement) {
+
+      if (!dropdownElement) return;
+
+      const term = searchTerm.toLowerCase();
+      
+      // Search only for items inside the local dropdown
+      const items = dropdownElement.querySelectorAll('.notify-dropdown-item');
+
+      let hasMatches = false;
+
+      items.forEach(item => {
+        const name = item.getAttribute('data-name').toLowerCase();
+
+        // Show or hide based on the search term
+        if (name.includes(term)) {
+          item.style.display = 'flex';
+          hasMatches = true;
+        } else {
+          item.style.display = 'none';
+        }
+      });
+
+      if (!hasMatches) {
+          dropdownElement.classList.remove("show");
       }
 
     }
@@ -1399,7 +1459,7 @@
       // but for MVP, this offset logic provides the separated usage you requested.
       return { x: 20, y: textarea.scrollTop + 10 }; 
 
-  }
+    }
 
     // Run on Load
     document.addEventListener("DOMContentLoaded", initNotificationEngine);
@@ -1410,35 +1470,56 @@
 
       const id = el.getAttribute("data-id");
       const name = el.getAttribute("data-name");
-      const commentArea = document.querySelector('.comment-textarea');
 
-      // 1. Global logic: Always add to the notification list
-      if (!selectedMembers.some(m => m.id === id)) {
-        selectedMembers.push({ id: id, name: name });
-        renderSelectedMembers();
-      }
+      // Find the wrapper
+      const wrapper = el.closest('.textarea-wrapper');
 
-      // 2. Specific Logic for @ Mention
-      if (source === 'mention' && commentArea) {
-        const cursorPos = commentArea.selectionStart;
-        const textBefore = commentArea.value.substring(0, cursorPos);
-        const textAfter = commentArea.value.substring(cursorPos);
-        const lastAt = textBefore.lastIndexOf('@');
+      // THE FLAG: Auto-detect if this action is happening inside an Edit Form
+      const isEditMode = el.closest('.comment-edit-form') !== null;
 
-        if (lastAt !== -1) {
-          // Replace the search term with the full @Name
-          commentArea.value = textBefore.substring(0, lastAt) + '@' + name + ' ' + textAfter;
+      if (source === 'mention' && wrapper) {
+
+        // Find the textarea inside that specific wrapper
+        const commentArea = wrapper.querySelector('.comment-textarea');
+
+         // --- @ Mention Logic ---
+        if (commentArea) {
+          const cursorPos = commentArea.selectionStart;
+          const textBefore = commentArea.value.substring(0, cursorPos);
+          const textAfter = commentArea.value.substring(cursorPos);
+          const lastAt = textBefore.lastIndexOf('@');
+
+          if (lastAt !== -1) {
+            // Replace the search term with the full @Name
+            commentArea.value = textBefore.substring(0, lastAt) + '@' + name + ' ' + textAfter;
+          }
+
+          // Find the dropdown that belongs to this specific edit/new box
+          const localDropdown = wrapper.querySelector('.notify-dropdown');
+          if (localDropdown) localDropdown.classList.remove("show");
+          
+          commentArea.focus();
+
         }
 
-        // Hide the floating mention box specifically
-        const mentionDropdown = document.getElementById("mentionDropdown");
-        if (mentionDropdown) mentionDropdown.classList.remove("show");
+      }
+
+      // Global logic: Always add to the notification list
+      if (!selectedMembers.some(m => m.id === id)) {
+        selectedMembers.push({ id: id, name: name });
         
-        commentArea.focus();
+        if (!isEditMode) {
+          renderSelectedMembers();
+        } else {
+          if (typeof prepareSelectedMembers === 'function') {
+            prepareSelectedMembers();
+          }
+        }
+
 
       }
 
-      // 3. Specific Logic for Manual Notify Box
+      // --- Manual Notify Box ---
       if (source === 'manual') {
           const input = document.getElementById("notifyInput");
           const notifyDropdown = document.getElementById("notifyDropdown");
@@ -1513,6 +1594,25 @@
       if (typeof filterDropdown === 'function') {
           filterDropdown();
       }
+
+    }
+
+    /**
+     * selectedMembers array is global, it "remembers" every person you tag.
+     * The system might accidentally send a notification to the wrong person.
+     * This function will wipe the slate clean after every action.
+     */
+    function resetNotificationState() {
+
+      selectedMembers = [];
+
+      const container = document.getElementById("selectedMembers");
+
+      if (container) {
+        container.innerHTML = "";
+      }
+
+      prepareSelectedMembers()
 
     }
 
