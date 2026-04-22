@@ -412,81 +412,149 @@ public with sharing class JIP_ProjectTaskDetailController {
       return;
     }
     try {
-      // Build notified members display string
+
+      // 1. Build notified members display string and collect standard User IDs
       String notifiedNames = '';
+      String notifiedMemberIds;
+      Set<Id> targetUserIds = new Set<Id>();
+
       if (String.isNotBlank(selectedMembersToNotify)) {
+
+        notifiedMemberIds = selectedMembersToNotify;
         List<String> memberIds = selectedMembersToNotify.split(',');
+
+        // ADD User__c to the query to link Workers to actual Salesforce Users
         List<JIP_Worker__c> workers = [
-          SELECT Id, Name, LastName__c, FirstName__c
+          SELECT Id, Name, FirstName__c, LastName__c, User__c
           FROM JIP_Worker__c
           WHERE Id IN :memberIds
         ];
+
         List<String> names = new List<String>();
+
         for (JIP_Worker__c w : workers) {
+
           String n = '';
-          if (w.LastName__c != null)
-            n += w.LastName__c;
-          if (w.FirstName__c != null)
-            n += ' ' + w.FirstName__c;
-          if (String.isBlank(n))
-            n = w.Name;
+
+          if (w.LastName__c != null) n += w.LastName__c;
+          if (w.FirstName__c != null) n += ' ' + w.FirstName__c;
+          
+          if (String.isBlank(n)) n = w.Name;
+
           names.add(n);
+
+          // Collect the actual Salesforce User ID for the Bell/Email API
+          if (w.User__c != null) {
+            targetUserIds.add(w.User__c);
+          }
+
         }
+
         notifiedNames = String.join(names, ', ');
+
       }
 
+      // 2. Perform Comment Data Manipulation Language (DML)
       JIP_TaskComment__c c = new JIP_TaskComment__c(
         ProjectTask__c = taskId,
         CommentBody__c = newCommentObj.CommentBody__c,
         CommentBy__c = UserInfo.getName(),
-        NotifiedMembers__c = notifiedNames
+        NotifiedMembers__c = notifiedNames,
+        NotifiedMemberIds__c = notifiedMemberIds
       );
       insert c;
+
+      // 3. Dispatch Notifications via the Engine
+      if (!targetUserIds.isEmpty()) {
+        sendNotifications(targetUserIds, task.Id, task.Subject__c, newCommentObj.CommentBody__c);
+      }
+
+      // 4. Reset State
       newCommentObj = new JIP_TaskComment__c();
       selectedMembersToNotify = '';
       addSuccess('コメントを登録しました。');
-      // sendNotifications(selectedMembersToNotify, newCommentObj.CommentBody__c);
       loadComments();
+
     } catch (Exception e) {
       addError('コメントエラー: ' + e.getMessage());
     }
-    return;
+
   }
 
-  private void sendNotifications(String names, String commentBody) {
-    System.debug('INPUT names: ' + names);
+  /**
+   * Dispatches both Bell (CustomNotification) and Email alerts to mentioned users.
+   */
+  private void sendNotifications(Set<Id> userIds, Id targetRecordId, String taskName, String commentBody) {
+    if (userIds.isEmpty()) return;
 
-    // Hardcode for testing
-    List<String> nameList = new List<String>{'Alpha'};
+    // --- 1. Bell Notification (Messaging.CustomNotification) ---
+    try {
 
-    System.debug('Searching for users with names: ' + nameList);
+      CustomNotificationType notifType = [
+        SELECT Id FROM CustomNotificationType 
+        WHERE DeveloperName = 'Task_Notification' 
+        LIMIT 1
+      ];
 
-    List<User> users = [
-        SELECT Id, Email, Name
-        FROM User
-        WHERE Name IN :nameList AND Email != null
-    ];
+      Messaging.CustomNotification bellNotif = new Messaging.CustomNotification();
+      bellNotif.setTitle('メンションされました: ' + taskName); // "You were mentioned in:"
 
-    System.debug('Users found: ' + users);
+      // Strip HTML tags if CommentBody__c is Rich Text, and abbreviate to avoid limit exceptions
+      String plainTextBody = commentBody.stripHtmlTags();
+      bellNotif.setBody(plainTextBody.abbreviate(250));
 
-    List<Messaging.SingleEmailMessage> emails = new List<Messaging.SingleEmailMessage>();
+      bellNotif.setNotificationTypeId(notifType.Id);
+      bellNotif.setTargetId(targetRecordId); // Enables deep-linking when clicked
 
-    for (User u : users) {
-        System.debug('Sending to: ' + u.Email);
 
-        Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
-        mail.setToAddresses(new List<String>{u.Email});
-        mail.setSubject('Test Email');
-        mail.setPlainTextBody('Test body');
-        emails.add(mail);
+      // Convert Set<Id> to Set<String> to satisfy the method signature
+      Set<String> recipientIds = new Set<String>();
+      for (Id uId : userIds) {
+          recipientIds.add(String.valueOf(uId));
+      }
+      bellNotif.send(recipientIds);
+
+    } catch (Exception e) {
+      System.debug('Bell Notification Error: ' + e.getMessage());
     }
 
-    System.debug('Email count: ' + emails.size());
+    // --- 2. External Gmail/Email Delivery (Messaging.SingleEmailMessage) ---
+    try {
 
-    if (!emails.isEmpty()) {
-        Messaging.sendEmail(emails);
-    } else {
-        System.debug('No emails to send');
+      // Only send emails to active users with valid email addresses
+      List<User> usersToEmail = [
+        SELECT Id, Email 
+        FROM User 
+        WHERE Id IN :userIds AND IsActive = true AND Email != null
+      ];
+
+      List<Messaging.SingleEmailMessage> emails = new List<Messaging.SingleEmailMessage>();
+
+      for (User u : usersToEmail) {
+        Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
+        mail.setTargetObjectId(u.Id);
+        mail.setSaveAsActivity(false); // Do not log as a task on the User record
+        mail.setSubject('[Tickets Management] メンションされました: ' + taskName);
+        
+        // Construct basic deep-link for the email body
+        String pagePath = Page.JIP_ProjectTaskDetailPage.getUrl();
+        String recordUrl = URL.getOrgDomainURL().toExternalForm() + pagePath + '?id=' + targetRecordId;
+        String emailBody = '以下のタスクでメンションされました。\n\n' 
+                         + 'タスク名: ' + taskName + '\n'
+                         + 'コメント内容:\n' + commentBody.stripHtmlTags() + '\n\n'
+                         + 'リンク: ' + recordUrl;
+        
+        mail.setPlainTextBody(emailBody);
+        emails.add(mail);
+      }
+
+      if (!emails.isEmpty()) {
+        // false parameter ensures partial success if one email fails
+        Messaging.sendEmail(emails, false); 
+      }
+
+    } catch (Exception e) {
+      System.debug('Email Notification Error: ' + e.getMessage());
     }
   }
 
@@ -505,29 +573,81 @@ public with sharing class JIP_ProjectTaskDetailController {
 
   public void saveEditComment() {
     if (editingCommentId == null || String.isBlank(editCommentBody)) {
-      editingCommentId = null;
-      editCommentBody = '';
-      return;
-    }
-    try {
-      JIP_TaskComment__c c = [
-        SELECT Id, CommentBody__c, CommentBy__c
-        FROM JIP_TaskComment__c
-        WHERE Id = :editingCommentId
-        LIMIT 1
-      ];
-      if (c.CommentBy__c != UserInfo.getName()) {
-        addError('他のユーザーのコメントは編集できません。');
+        editingCommentId = null;
+        editCommentBody = '';
         return;
-      }
-      c.CommentBody__c = editCommentBody;
-      update c;
-      editingCommentId = null;
-      editCommentBody = '';
-      addSuccess('コメントを更新しました。');
-      loadComments();
+    }
+
+    try {
+        // Fetch current record
+        JIP_TaskComment__c c = [
+            SELECT Id, CommentBody__c, CommentBy__c, NotifiedMemberIds__c, NotifiedMembers__c 
+            FROM JIP_TaskComment__c 
+            WHERE Id = :editingCommentId 
+            LIMIT 1
+        ];
+
+        if (c.CommentBy__c != UserInfo.getName()) {
+            addError('他のユーザーのコメントは編集できません。');
+            return;
+        }
+
+        // Initialize Sets
+        Set<String> oldIds = new Set<String>();
+        if (String.isNotBlank(c.NotifiedMemberIds__c)) {
+            oldIds = new Set<String>(c.NotifiedMemberIds__c.split(','));
+        }
+
+        Set<String> newIds = new Set<String>();
+        Set<Id> targetUserIds = new Set<Id>();
+        List<String> allMemberNames = new List<String>();
+
+        if (String.isNotBlank(selectedMembersToNotify)) {
+            newIds = new Set<String>(selectedMembersToNotify.split(','));
+
+            // Query ALL workers in the new selection to sync Names and find Newcomers
+            List<JIP_Worker__c> currentWorkers = [
+                SELECT Id, Name, FirstName__c, LastName__c, User__c 
+                FROM JIP_Worker__c 
+                WHERE Id IN :newIds
+            ];
+
+            for (JIP_Worker__c w : currentWorkers) {
+                // Generate Formatted Name for UI
+                String n = '';
+                if (w.LastName__c != null) n += w.LastName__c;
+                if (w.FirstName__c != null) n += ' ' + w.FirstName__c;
+                if (String.isBlank(n)) n = w.Name;
+                allMemberNames.add(n);
+
+                // DIFF LOGIC: Only add to notification list if they weren't notified previously
+                if (!oldIds.contains(w.Id) && w.User__c != null) {
+                    targetUserIds.add(w.User__c);
+                }
+            }
+        }
+
+        // Update Record Fields
+        c.CommentBody__c = editCommentBody;
+        c.NotifiedMemberIds__c = selectedMembersToNotify; // Sync raw IDs
+        c.NotifiedMembers__c = String.join(allMemberNames, ', '); // Sync Display Names
+
+        update c;
+
+        // Dispatch Notifications to new people only
+        if (!targetUserIds.isEmpty()) {
+            sendNotifications(targetUserIds, task.Id, task.Subject__c, '[編集] ' + c.CommentBody__c);
+        }
+
+        // Cleanup and UI Refresh
+        editingCommentId = null;
+        editCommentBody = '';
+        selectedMembersToNotify = ''; 
+        addSuccess('コメントを更新しました。');
+        loadComments();
+
     } catch (Exception e) {
-      addError('コメント更新エラー: ' + e.getMessage());
+        addError('コメント更新エラー: ' + e.getMessage());
     }
   }
 
@@ -544,6 +664,7 @@ public with sharing class JIP_ProjectTaskDetailController {
       Id projectId = task.Project__c;
       delete task;
       PageReference pr = Page.JIP_ProjectTaskPage;
+      pr.getParameters().put('id', task.Id);
       pr.setRedirect(true);
       return pr;
     } catch (Exception e) {
