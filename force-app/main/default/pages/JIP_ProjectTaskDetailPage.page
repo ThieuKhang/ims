@@ -1455,8 +1455,7 @@
       const lineAttributes = window.getComputedStyle(textarea);
       const lineHeight = parseInt(lineAttributes.lineHeight);
       
-      // For a precise Backlog feel, we'd use a phantom div, 
-      // but for MVP, this offset logic provides the separated usage you requested.
+      // For a precise feel, use a phantom div, 
       return { x: 20, y: textarea.scrollTop + 10 }; 
 
     }
