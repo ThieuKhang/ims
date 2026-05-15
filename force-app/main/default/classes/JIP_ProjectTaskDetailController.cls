@@ -76,38 +76,80 @@ public with sharing class JIP_ProjectTaskDetailController {
   }
 
   private void loadTask() {
+
     if (String.isBlank(taskId)) {
       return;
     }
-    List<JIP_ProjectTask__c> tasks = [
-      SELECT
-        Id,
-        Name,
-        Project__c,
-        Project__r.Name,
-        Project__r.Name__c,
-        TaskType__c,
-        Subject__c,
-        Assignee__c,
-        Assignee__r.LastName__c,
-        Assignee__r.FirstName__c,
-        Assignee__r.Name,
-        Status__c,
-        Category__c,
-        Priority__c,
-        Milestone__c,
-        StartDate__c,
-        DueDate__c,
-        EstimatedHours__c,
-        ActualHours__c,
-        Description__c,
-        RegisteredBy__c,
-        CreatedDate,
-        LastModifiedDate
-      FROM JIP_ProjectTask__c
-      WHERE Id = :taskId
-      LIMIT 1
-    ];
+
+    Boolean canReadSubject = Schema.SObjectType.JIP_ProjectTask__c.fields.Subject__c.isAccessible();
+
+    List<JIP_ProjectTask__c> tasks = new List<JIP_ProjectTask__c>();
+
+    if (canReadSubject) {
+      
+      tasks = [
+        SELECT
+          Id,
+          Name,
+          Project__c,
+          Project__r.Name,
+          Project__r.Name__c,
+          TaskType__c,
+          Subject__c,
+          Assignee__c,
+          Assignee__r.LastName__c,
+          Assignee__r.FirstName__c,
+          Assignee__r.Name,
+          Status__c,
+          Category__c,
+          Priority__c,
+          Milestone__c,
+          StartDate__c,
+          DueDate__c,
+          EstimatedHours__c,
+          ActualHours__c,
+          Description__c,
+          RegisteredBy__c,
+          CreatedDate,
+          LastModifiedDate
+        FROM JIP_ProjectTask__c
+        WHERE Id = :taskId
+        LIMIT 1
+      ];
+      System.debug('User has access to read Subject__c.');
+    } else {
+
+        tasks = [
+        SELECT
+          Id,
+          Name,
+          Project__c,
+          Project__r.Name,
+          Project__r.Name__c,
+          TaskType__c,
+          Assignee__c,
+          Assignee__r.LastName__c,
+          Assignee__r.FirstName__c,
+          Assignee__r.Name,
+          Status__c,
+          Category__c,
+          Priority__c,
+          Milestone__c,
+          StartDate__c,
+          DueDate__c,
+          EstimatedHours__c,
+          ActualHours__c,
+          Description__c,
+          RegisteredBy__c,
+          CreatedDate,
+          LastModifiedDate
+        FROM JIP_ProjectTask__c
+        WHERE Id = :taskId
+        LIMIT 1
+      ];
+
+      System.debug('User does not have access to read Subject__c. Field excluded from query.');
+    }
     if (!tasks.isEmpty()) {
       task = tasks[0];
       projectId = task.Project__c;
@@ -133,7 +175,59 @@ public with sharing class JIP_ProjectTaskDetailController {
       ORDER BY CreatedDate ASC
       LIMIT 200
     ];
+    // Shows how much memory we have used so far
+    System.debug('Current Heap Size: ' + Limits.getHeapSize() + ' bytes');
+
+    // Shows the absolute maximum memory we are allowed to use
+    System.debug('Max Heap Limit: ' + Limits.getLimitHeapSize() + ' bytes');
   }
+
+  // ---------------------------------------------------------
+  // 1. SYNCHRONOUS FLOW 
+  // ---------------------------------------------------------
+  // private void loadComments() {
+  //   if (String.isBlank(taskId)) {
+  //     comments = new List<JIP_TaskComment__c>();
+  //     return;
+  //   }
+    
+  //   comments = [
+  //     SELECT Id, CommentBody__c, CommentBy__c, NotifiedMembers__c, CreatedDate
+  //     FROM JIP_TaskComment__c
+  //     WHERE ProjectTask__c = :taskId
+  //     ORDER BY CreatedDate ASC
+  //     LIMIT 200
+  //   ];
+    
+  //   System.debug('--- SYNCHRONOUS METHOD FIRED ---');
+  //   System.debug('Sync Current Heap Size: ' + Limits.getHeapSize() + ' bytes');
+  //   System.debug('Sync Max Heap Limit: ' + Limits.getLimitHeapSize() + ' bytes'); 
+    
+  //   loadCommentsAsync(taskId);
+  // }
+
+  // ---------------------------------------------------------
+  // 2. ASYNCHRONOUS FLOW 
+  // ---------------------------------------------------------
+  // @future
+  // private static void loadComments(String asyncTaskId) {
+  //   if (String.isBlank(asyncTaskId)) {
+  //     return;
+  //   }
+    
+  //   // We use a local list here because @future methods are static
+  //   List<JIP_TaskComment__c> backgroundComments = [
+  //     SELECT Id, CommentBody__c, CommentBy__c, NotifiedMembers__c, CreatedDate
+  //     FROM JIP_TaskComment__c
+  //     WHERE ProjectTask__c = :asyncTaskId
+  //     ORDER BY CreatedDate ASC
+  //     LIMIT 200
+  //   ];
+    
+  //   System.debug('--- ASYNCHRONOUS METHOD FIRED ---');
+  //   System.debug('Async Current Heap Size: ' + Limits.getHeapSize() + ' bytes');
+  //   System.debug('Async Max Heap Limit: ' + Limits.getLimitHeapSize() + ' bytes'); 
+  // }
 
   // Getters
   public String getProjectName() {

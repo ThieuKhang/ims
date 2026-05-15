@@ -71,7 +71,10 @@ private class JIP_ProjectTaskDetailControllerTest {
       worker.Id,
       true
     );
+
   }
+
+
   @isTest
   static void testConstructor() {
     Test.startTest();
