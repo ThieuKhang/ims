@@ -682,9 +682,7 @@
           </div>
           <div class="content-layout">
             <div class="content-main">
-              <div class="dt-messages">
-                <apex:messages layout="list" />
-              </div>
+              <apex:pageMessages />
               <div class="desc-card" style="padding: 1.2rem">
                 <div class="edit-grid">
                   <div class="edit-field edit-full">
@@ -862,9 +860,7 @@
             <!-- Main content -->
             <div class="content-main">
               <!-- Messages -->
-              <div class="dt-messages">
-                <apex:messages layout="list" />
-              </div>
+              <apex:pageMessages />
 
               <!-- EDIT MODE -->
               <apex:outputPanel rendered="{! isEditing }">
@@ -982,7 +978,7 @@
                       styleClass="action-btn"
                     />
                     <apex:commandButton value="更新"
-                      action="{! saveFullEdit }"
+                      action="{!saveFullEdit}"
                       styleClass="action-btn action-btn-primary"
                     />
                   </div>
@@ -1001,18 +997,18 @@
                       >{!registeredByInitial}</span
                     >
                     <div class="desc-meta">
-                      <span class="name">{! task.RegisteredBy__c }</span>
+                      <span class="name">{!task.RegisteredBy__c}</span>
                       <span class="date">
                         登録日
                         <apex:outputText value="{0,date,yyyy/MM/dd HH:mm:ss}">
-                          <apex:param value="{! task.CreatedDate }" />
+                          <apex:param value="{!task.CreatedDate}" />
                         </apex:outputText>
                       </span>
                     </div>
                   </div>
                   <div class="desc-body">
                     <apex:outputPanel rendered="{!task.Description__c != null}">
-                      <apex:outputText value="{! task.Description__c }"
+                      <apex:outputText value="{!task.Description__c}"
                         escape="false"
                       />
                     </apex:outputPanel>
@@ -1110,7 +1106,7 @@
                   <div class="meta-row">
                     <div class="meta-cell">
                       <span class="meta-label">カテゴリー</span>
-                      <span class="meta-value">{! task.Category__c }</span>
+                      <span class="meta-value">{!task.Category__c}</span>
                     </div>
                     <div class="meta-cell">
                       <span class="meta-label">マイルストーン</span>

@@ -551,17 +551,29 @@ public with sharing class JIP_ProjectTaskDetailController {
       // 2. Perform Comment Data Manipulation Language (DML)
       JIP_TaskComment__c c = new JIP_TaskComment__c(
         ProjectTask__c = taskId,
-        CommentBody__c = newCommentObj.CommentBody__c,
-        CommentBy__c = UserInfo.getName(),
+        CommentBody__c = commentBody,
+        CommentBy__c = newCommentObj.CommentBody__c,
         NotifiedMembers__c = notifiedNames,
         NotifiedMemberIds__c = notifiedMemberIds
       );
       insert c;
+      // for (Integer i = 0; i < 30; i++) {
+      //   String commentBody = newCommentObj.CommentBody__c + ' Number - ' + i;
+      //   JIP_TaskComment__c c = new JIP_TaskComment__c(
+      //     ProjectTask__c = taskId,
+      //     CommentBody__c = commentBody,
+      //     CommentBy__c = UserInfo.getName(),
+      //     NotifiedMembers__c = notifiedNames,
+      //     NotifiedMemberIds__c = notifiedMemberIds
+      //   );
+      //   insert c;
+      // }
+
 
       // 3. Dispatch Notifications via the Engine
-      if (!targetUserIds.isEmpty()) {
-        sendNotifications(targetUserIds, task.Id, task.Subject__c, newCommentObj.CommentBody__c);
-      }
+      // if (!targetUserIds.isEmpty()) {
+      //   sendNotifications(targetUserIds, task.Id, task.Subject__c, newCommentObj.CommentBody__c);
+      // }
 
       // 4. Reset State
       newCommentObj = new JIP_TaskComment__c();
