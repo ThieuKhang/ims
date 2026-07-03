@@ -986,7 +986,7 @@
               </apex:outputPanel>
 
               <!-- VIEW MODE -->
-              <apex:outputPanel rendered="{! NOT(isEditing) }">
+              <apex:outputPanel rendered="{!NOT(isEditing)}">
                 <!-- Title -->
                 <!-- <h1 class="task-title">{!task.Subject__c}</h1> -->
 
@@ -1305,7 +1305,7 @@
                         <div class="notify-dropdown" id="notifyDropdown">
                           <apex:repeat value="{!notifyMemberOptions}" var="m">
                             <div
-                              class="notify-dropdown-item"
+                              class="notify-dropdown-item"s
                               data-id="{!m.value}"
                               data-name="{!m.label}"
                               onclick="selectMember(this, 'manual')"

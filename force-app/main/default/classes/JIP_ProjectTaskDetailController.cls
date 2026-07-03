@@ -9,8 +9,36 @@
  * @see https://www.jip-academy.com/
  */
 public with sharing class JIP_ProjectTaskDetailController {
-  public JIP_ProjectTask__c task { get; set; }
-  public List<JIP_TaskComment__c> comments { get; set; }
+  // public JIP_ProjectTask__c task { get; set; }
+  transient private JIP_ProjectTask__c privateTask;
+
+  public static Integer taskGetterCount = 0;
+  transient public JIP_ProjectTask__c task { 
+    get {
+      taskGetterCount++;
+      System.debug('PROPERTY GET: task Call #' + taskGetterCount + ' SOQL: ' + Limits.getQueries());
+      return privateTask;
+    }
+    set {
+      privateTask = value; 
+    }
+  }
+
+  // public List<JIP_TaskComment__c> comments { get; set; }
+  transient private List<JIP_TaskComment__c> privateComments;
+
+  public static Integer commentsGetterCount = 0;
+  transient public List<JIP_TaskComment__c> comments { 
+    get {
+      commentsGetterCount++;
+      System.debug('PROPERTY GET: comments Call #' + commentsGetterCount + ' SOQL: ' + Limits.getQueries());
+      return privateComments;
+    }
+    set {
+      privateComments = value; 
+    }
+  }
+
   public String newComment { get; set; }
   public Boolean isEditing { get; set; }
   public Boolean isCreateMode { get; set; }
@@ -18,13 +46,77 @@ public with sharing class JIP_ProjectTaskDetailController {
   public Id projectId { get; set; }
 
   // Quick-edit sidebar fields
-  public String editStatus { get; set; }
-  public Id editAssignee { get; set; }
+  // public String editStatus { get; set; }
+  private String privateEditStatus;
+  public static Integer editStatusGetterCount = 0;
+  public String editStatus { 
+    get {
+      editStatusGetterCount++;
+      System.debug('PROPERTY GET: editStatus Call #' + editStatusGetterCount + ' SOQL: ' + Limits.getQueries());
+      return privateEditStatus;
+    }
+    set {
+      privateEditStatus = value; 
+    }
+  }
+
+  // public Id editAssignee { get; set; }
+  private Id privateEditAssignee;
+  public static Integer editAssigneeGetterCount = 0;
+  public Id editAssignee { 
+    get {
+      editAssigneeGetterCount++;
+      System.debug('PROPERTY GET: editAssignee Call #' + editAssigneeGetterCount + ' SOQL: ' + Limits.getQueries());
+      return privateEditAssignee;
+    }
+    set {
+      privateEditAssignee = value; 
+    }
+  }
+
   public Date editStartDate { get; set; }
   public Date editDueDate { get; set; }
-  public String editMilestone { get; set; }
-  public Decimal editEstimatedHours { get; set; }
-  public Decimal editActualHours { get; set; }
+
+  // public String editMilestone { get; set; }
+  private String privateEditMilestone;
+  public static Integer editMilestoneGetterCount = 0;
+  public String editMilestone { 
+    get {
+      editMilestoneGetterCount++;
+      System.debug('PROPERTY GET: editMilestone Call #' + editMilestoneGetterCount + ' SOQL: ' + Limits.getQueries());
+      return privateEditMilestone;
+    }
+    set {
+      privateEditMilestone = value; 
+    }
+  }
+  // public Decimal editEstimatedHours { get; set; }
+  private Decimal privateEditEstimatedHours;
+  public static Integer editEstimatedHoursGetterCount = 0;
+  public Decimal editEstimatedHours { 
+    get {
+      editEstimatedHoursGetterCount++;
+      System.debug('PROPERTY GET: editEstimatedHours Call #' + editEstimatedHoursGetterCount + ' SOQL: ' + Limits.getQueries());
+      return privateEditEstimatedHours;
+    }
+    set {
+      privateEditEstimatedHours = value; 
+    }
+  }
+
+  // public Decimal editActualHours { get; set; }
+  private Decimal privateEditActualHours;
+  public static Integer editActualHoursGetterCount = 0;
+  public Decimal editActualHours { 
+    get {
+      editActualHoursGetterCount++;
+      System.debug('PROPERTY GET: editActualHours Call #' + editActualHoursGetterCount + ' SOQL: ' + Limits.getQueries());
+      return privateEditActualHours;
+    }
+    set {
+      privateEditActualHours = value; 
+    }
+  }
 
   // For rich text comment input
   public JIP_TaskComment__c newCommentObj { get; set; }
@@ -175,6 +267,7 @@ public with sharing class JIP_ProjectTaskDetailController {
       ORDER BY CreatedDate ASC
       LIMIT 200
     ];
+      
     // Shows how much memory we have used so far
     System.debug('Current Heap Size: ' + Limits.getHeapSize() + ' bytes');
 
@@ -277,23 +370,33 @@ public with sharing class JIP_ProjectTaskDetailController {
     return UserInfo.getName();
   }
 
+  public static Integer registeredByInitialGetterCount = 0;
   public String getRegisteredByInitial() {
+    registeredByInitialGetterCount++;
+    System.debug('METHOD GET: getRegisteredByInitial Call #' + registeredByInitialGetterCount + ' SOQL: ' + Limits.getQueries());
     if (task == null || String.isBlank(task.RegisteredBy__c)) {
       return '';
     }
     return task.RegisteredBy__c.substring(0, 1);
   }
 
+  public static Integer statusOptionsGetterCount = 0;
   public List<SelectOption> getStatusOptions() {
+    statusOptionsGetterCount++;
+    System.debug('METHOD GET: getStatusOptions Call #' + statusOptionsGetterCount + ' SOQL BEFORE: ' + Limits.getQueries());
     List<SelectOption> opts = new List<SelectOption>();
     opts.add(new SelectOption('未対応', '未対応'));
     opts.add(new SelectOption('処理中', '処理中'));
     opts.add(new SelectOption('処理済み', '処理済み'));
     opts.add(new SelectOption('完了', '完了'));
+    System.debug('METHOD GET: getStatusOptions Call #' + statusOptionsGetterCount + ' SOQL AFTER: ' + Limits.getQueries());
     return opts;
   }
 
+  public static Integer assigneeOptionsGetterCount = 0;
   public List<SelectOption> getAssigneeOptions() {
+    assigneeOptionsGetterCount++;
+    System.debug('METHOD GET: getAssigneeOptions Call #' + assigneeOptionsGetterCount + ' SOQL BEFORE: ' + Limits.getQueries());
     List<SelectOption> opts = new List<SelectOption>();
     opts.add(new SelectOption('', '--'));
     List<JIP_Worker__c> workers = [
@@ -316,11 +419,15 @@ public with sharing class JIP_ProjectTaskDetailController {
       }
       opts.add(new SelectOption(w.Id, label));
     }
+    System.debug('METHOD GET: getAssigneeOptions Call #' + assigneeOptionsGetterCount + ' SOQL AFTER: ' + Limits.getQueries());
     return opts;
   }
 
   // Get project members for comment notification
+  public static Integer notifyMemberOptionsGetterCount = 0;
   public List<SelectOption> getNotifyMemberOptions() {
+    notifyMemberOptionsGetterCount++;
+    System.debug('METHOD GET: getNotifyMemberOptions Call #' + notifyMemberOptionsGetterCount + ' SOQL BEFORE: ' + Limits.getQueries());
     List<SelectOption> opts = new List<SelectOption>();
     if (projectId == null) {
       return opts;
@@ -350,6 +457,7 @@ public with sharing class JIP_ProjectTaskDetailController {
       }
       opts.add(new SelectOption(m.Worker__c, label));
     }
+    System.debug('METHOD GET: getNotifyMemberOptions Call #' + notifyMemberOptionsGetterCount + ' SOQL AFTER: ' + Limits.getQueries());
     return opts;
   }
 
@@ -460,6 +568,7 @@ public with sharing class JIP_ProjectTaskDetailController {
   }
 
   public void assignToMe() {
+    System.debug('ACTION START: assignToMe SOQL: ' + Limits.getQueries());
     if (task == null) {
       return;
     }
@@ -495,9 +604,12 @@ public with sharing class JIP_ProjectTaskDetailController {
     } catch (Exception e) {
       addError('更新エラー: ' + e.getMessage());
     }
+    System.debug('ACTION END: assignToMe SOQL: ' + Limits.getQueries());
   }
 
+  public static Integer commentCount = 0;
   public void addComment() {
+    System.debug('ACTION START: addComment SOQL: ' + Limits.getQueries());
     if (
       newCommentObj == null ||
       String.isBlank(newCommentObj.CommentBody__c) ||
@@ -551,14 +663,15 @@ public with sharing class JIP_ProjectTaskDetailController {
       // 2. Perform Comment Data Manipulation Language (DML)
       JIP_TaskComment__c c = new JIP_TaskComment__c(
         ProjectTask__c = taskId,
-        CommentBody__c = commentBody,
-        CommentBy__c = newCommentObj.CommentBody__c,
+        CommentBody__c = newCommentObj.CommentBody__c,
+        CommentBy__c = UserInfo.getName(),
         NotifiedMembers__c = notifiedNames,
         NotifiedMemberIds__c = notifiedMemberIds
       );
       insert c;
       // for (Integer i = 0; i < 30; i++) {
-      //   String commentBody = newCommentObj.CommentBody__c + ' Number - ' + i;
+      //   commentCount++;
+      //   String commentBody = newCommentObj.CommentBody__c + ' Number - ' + commentCount;
       //   JIP_TaskComment__c c = new JIP_TaskComment__c(
       //     ProjectTask__c = taskId,
       //     CommentBody__c = commentBody,
@@ -571,9 +684,9 @@ public with sharing class JIP_ProjectTaskDetailController {
 
 
       // 3. Dispatch Notifications via the Engine
-      // if (!targetUserIds.isEmpty()) {
-      //   sendNotifications(targetUserIds, task.Id, task.Subject__c, newCommentObj.CommentBody__c);
-      // }
+      if (!targetUserIds.isEmpty()) {
+        sendNotifications(targetUserIds, task.Id, task.Subject__c, newCommentObj.CommentBody__c);
+      }
 
       // 4. Reset State
       newCommentObj = new JIP_TaskComment__c();
@@ -584,7 +697,7 @@ public with sharing class JIP_ProjectTaskDetailController {
     } catch (Exception e) {
       addError('コメントエラー: ' + e.getMessage());
     }
-
+    System.debug('ACTION END: addComment SOQL: ' + Limits.getQueries());
   }
 
   /**
@@ -678,6 +791,7 @@ public with sharing class JIP_ProjectTaskDetailController {
   }
 
   public void saveEditComment() {
+    System.debug('ACTION START: saveEditComment SOQL: ' + Limits.getQueries());
     if (editingCommentId == null || String.isBlank(editCommentBody)) {
         editingCommentId = null;
         editCommentBody = '';
@@ -755,6 +869,7 @@ public with sharing class JIP_ProjectTaskDetailController {
     } catch (Exception e) {
         addError('コメント更新エラー: ' + e.getMessage());
     }
+    System.debug('ACTION END: saveEditComment SOQL: ' + Limits.getQueries());
   }
 
   public void cancelEditComment() {
