@@ -465,8 +465,28 @@ public with sharing class JIP_ProjectActivityHelper {
     return resolveCurrentUserName();
   }
 
+  // @TestVisible
+  // private static String resolveCurrentUserName() {
+  //   return UserInfo.getName();
+  // }
+
+  @TestVisible
   private static String resolveCurrentUserName() {
-    return UserInfo.getName();
+    String systemName = UserInfo.getName();
+
+    if (systemName == 'Automated Process') {
+      return 'Salesforce process';
+    }
+
+    return systemName;
+  }
+
+  @TestVisible
+  private static String formatUserName(String systemName) {
+    if (systemName == 'Automated Process') {
+      return 'System Admin';
+    }
+    return systemName;
   }
 
   private static Id resolveCurrentWorkerId() {

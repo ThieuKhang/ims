@@ -10,6 +10,7 @@
  */
 @isTest
 private class JIP_ProjectActivityHelperTest {
+
   @testSetup
   static void setupTestData() {
     JIP_Department__c dept = JIP_TestDataFactory.createDepartment(
@@ -25,6 +26,53 @@ private class JIP_ProjectActivityHelperTest {
       'Test Project',
       true
     );
+
+    JIP_ProjectTask__c testTask = JIP_TestDataFactory.createTask(
+      'Test Subject', 
+      proj.Id,
+      true
+    );
+  }
+
+  @IsTest
+  static void testResolveCurrentUserName() {
+    Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+
+    User fakeUser = new User(
+      FirstName = 'Direct',
+      LastName = 'Tester',
+      Alias = 'dtest',
+      Email = 'directtester@example.com',
+      Username = 'directtester_' + DateTime.now().getTime() + '@example.com',
+      ProfileId = standardProfile.Id,
+      TimeZoneSidKey = 'America/Los_Angeles',
+      LocaleSidKey = 'en_US',
+      EmailEncodingKey = 'UTF-8',
+      LanguageLocaleKey = 'en_US'
+    );
+    insert fakeUser;
+
+    String returnedName;
+
+    Test.startTest();
+    System.runAs(fakeUser) {
+      returnedName = JIP_ProjectActivityHelper.resolveCurrentUserName();
+    }
+    Test.stopTest();
+
+    System.assertEquals('Direct Tester', returnedName, 'The method did not return the correct runAs user name.');
+  }
+
+  @IsTest
+  static void testformatUserName() {
+    // 1. Setup: We pretend the system gave us the automated name
+    String rawName = 'Automated Process';
+    
+    // 2. Execute: We pass it directly into our logic method
+    String formattedName = JIP_ProjectActivityHelper.formatUserName(rawName);
+    
+    // 3. Assert: We prove our logic successfully intercepted and changed it
+    System.assertEquals('System Admin', formattedName, 'The method failed to translate the automated process name.');
   }
 
   @isTest
