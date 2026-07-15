@@ -88,10 +88,11 @@ public with sharing class JIP_ProjectTaskController {
 
   public List<SelectOption> getProjectOptions() {
     List<SelectOption> opts = new List<SelectOption>();
+    // List<JIP_Project__c> projects = [SELECT Id, Name FROM JIP_Project__c];
     for (JIP_Project__c p : projectList) {
       String label = p.Name__c != null ? p.Name__c : p.Name;
       opts.add(new SelectOption(p.Id, label));
-    }
+    }   
     return opts;
   }
 
